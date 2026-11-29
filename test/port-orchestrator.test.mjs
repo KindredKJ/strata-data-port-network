@@ -73,7 +73,8 @@ test("definitive refusal fails over; indeterminate outcome stops", async () => {
   const h = await harness(async (r) => {
     called.push(r.destinationId);
     return r.destinationId === "b"
-      ? { accepted: false, committed: false, safeToRetry: true, transferId: r.transferId }
+      ? { accepted: false, committed: false, safeToRetry: true, transferId: r.transferId,
+        destinationId: r.destinationId, stateId: r.stateId, payloadSha256: r.payloadSha256 }
       : { accepted: true, transferId: r.transferId, destinationId: r.destinationId,
         stateId: r.stateId, payloadSha256: r.payloadSha256, integrityVerified: true };
   });
@@ -133,4 +134,58 @@ test("concurrent dispatch and privileged mutation cannot bypass the single write
     await h.coordinator.revokePort({ actor: "operator", portId: "b" });
     assert.equal(h.coordinator.snapshot().ports.find((p) => p.id === "b").health, "revoked");
   } finally { release(); await h.cleanup(); }
+});
+
+test("dispatch snapshots caller data and authorized destinations before awaiting", async () => {
+  let release;
+  let entered;
+  const gate = new Promise(resolve => { release = resolve; });
+  const waiting = new Promise(resolve => { entered = resolve; });
+  const calls = [];
+  const h = await harness(async r => {
+    calls.push({ destination: r.destinationId, bytes: [...r.payload] });
+    return { accepted: true, transferId: r.transferId, destinationId: r.destinationId,
+      stateId: r.stateId, payloadSha256: r.payloadSha256, integrityVerified: true };
+  }, async ({ action, context }) => {
+    if (action === "transfer.dispatch") {
+      assert.deepEqual(context.destinationIds, ["b"]);
+      entered();
+      await gate;
+    }
+    return { allowed: true, authorityId: "port-zero" };
+  });
+  try {
+    await h.coordinator.registerPort({ actor: "operator", port: h.port("a", ["transfer:send"], ["b", "c"]) });
+    for (const id of ["b", "c"]) await h.coordinator.registerPort({ actor: "operator", port: h.port(id, ["transfer:receive"]) });
+    const destinations = ["b"], payload = Uint8Array.of(1, 2, 3);
+    const pending = h.coordinator.dispatch({ actor: "operator", sourceId: "a", destinationIds: destinations,
+      stateId: "s", payload, idempotencyKey: "snapshot" });
+    await waiting;
+    destinations[0] = "c";
+    payload.fill(9);
+    release();
+    const result = await pending;
+    assert.equal(result.destinationId, "b");
+    assert.deepEqual(calls, [{ destination: "b", bytes: [1, 2, 3] }]);
+  } finally { release(); await h.cleanup(); }
+});
+
+test("cached refusal from another destination cannot authorize further failover", async () => {
+  let cached;
+  const calls = [];
+  const h = await harness(async r => {
+    calls.push(r.destinationId);
+    if (!cached) cached = { accepted: false, committed: false, safeToRetry: true,
+      transferId: r.transferId, destinationId: r.destinationId, stateId: r.stateId,
+      payloadSha256: r.payloadSha256 };
+    return cached;
+  });
+  try {
+    await h.coordinator.registerPort({ actor: "operator", port: h.port("a", ["transfer:send"], ["b", "c", "d"]) });
+    for (const id of ["b", "c", "d"]) await h.coordinator.registerPort({ actor: "operator", port: h.port(id, ["transfer:receive"]) });
+    await assert.rejects(h.coordinator.dispatch({ actor: "operator", sourceId: "a",
+      destinationIds: ["b", "c", "d"], stateId: "s", payload: Uint8Array.of(1),
+      idempotencyKey: "cached-refusal" }), /Unverified refusal/);
+    assert.deepEqual(calls, ["b", "c"]);
+  } finally { await h.cleanup(); }
 });

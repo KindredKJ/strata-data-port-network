@@ -187,6 +187,9 @@ export class SDPNPortOrchestrator {
         !limited(destinationIds, 8) || destinationIds.length === 0 ||
         !(payload instanceof Uint8Array) || payload.byteLength < 1 ||
         payload.byteLength > 16 * 1024 * 1024) throw new TypeError("Invalid bounded transfer request");
+    // Capture caller-owned buffers before authority or journal I/O can yield.
+    destinationIds = Object.freeze([...destinationIds]);
+    payload = Uint8Array.from(payload);
     if (this.#usedKeys.has(idempotencyKey)) throw new Error("Replay or previous indeterminate transfer");
     this.#busy = true;
     try {
@@ -211,7 +214,7 @@ export class SDPNPortOrchestrator {
         this.#requirePort(destination.id, "transfer:receive");
         const call = { transferId, idempotencyKey, sourceId, destinationId: destination.id,
           stateId, payloadSha256: digest, payloadBytes: payload.byteLength,
-          payload, signalRequired: true };
+          payload: Uint8Array.from(payload), signalRequired: true };
         let receipt;
         try { receipt = await this.#transport(call); }
         catch {
@@ -234,7 +237,9 @@ export class SDPNPortOrchestrator {
             twoMachineTransportProven: false };
         }
         if (receipt?.accepted !== false || receipt?.committed !== false ||
-            receipt?.safeToRetry !== true || receipt?.transferId !== transferId) {
+            receipt?.safeToRetry !== true || receipt?.transferId !== transferId ||
+            receipt.destinationId !== destination.id || receipt.stateId !== stateId ||
+            receipt.payloadSha256 !== digest) {
           await this.#record("transfer.indeterminate", { transferId, destinationId: destination.id });
           throw new Error("Unverified refusal; failover blocked");
         }
