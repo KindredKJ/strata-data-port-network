@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,4 +20,23 @@ test('offers, revisions and withdrawals survive restart',t=>{
 test('durable quotas and independent handles preserve revision ordering',t=>{
  const file=fixture(t);const first=new DurableOfferIndex(file,{capacity:2,issuerQuota:1});const second=new DurableOfferIndex(file,{capacity:2,issuerQuota:1});
  try{first.publish(issue(a,2),now);assert.throws(()=>second.publish(issue(),now),/Stale/);assert.throws(()=>second.publish(issue(a,1,'active','other'),now),/quota/);second.publish(issue(b),now);assert.throws(()=>first.publish(issue(createCommunityIdentity()),now),/capacity/);assert.equal(first.search('',{now,limit:1}).length,1);assert.equal(second.search('unrelated',{now}).length,0);const tampered=issue(a,3);tampered.body.title='Changed';assert.throws(()=>first.publish(tampered,now),/signature/);}finally{first.close();second.close();}
+});
+
+test('tampered SQLite status cannot publish a signed withdrawal as active',t=>{
+ const file=fixture(t);const idx=new DurableOfferIndex(file);
+ try{idx.publish(issue(a,1,'withdrawn'),now);}finally{idx.close();}
+ const db=new DatabaseSync(file);
+ try{db.prepare("UPDATE offers SET status='active' WHERE issuer=?").run(a.id);}finally{db.close();}
+ const reopened=new DurableOfferIndex(file);
+ try{assert.throws(()=>reopened.search('',{now}),/Corrupt persisted offer metadata/);}
+ finally{reopened.close();}
+});
+test('tampered SQLite revision cannot change signed offer identity',t=>{
+ const file=fixture(t);const idx=new DurableOfferIndex(file);
+ try{idx.publish(issue(a),now);}finally{idx.close();}
+ const db=new DatabaseSync(file);
+ try{db.prepare("UPDATE offers SET revision=42 WHERE issuer=?").run(a.id);}finally{db.close();}
+ const reopened=new DurableOfferIndex(file);
+ try{assert.throws(()=>reopened.search('',{now}),/Corrupt persisted offer metadata/);}
+ finally{reopened.close();}
 });

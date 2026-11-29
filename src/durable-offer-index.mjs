@@ -59,17 +59,21 @@ export class DurableOfferIndex {
         !Number.isSafeInteger(limit) || limit < 1 || limit > 100) throw new Error('Invalid search');
     const terms = query.toLowerCase().trim().split(/\s+/u).filter(Boolean);
     const result = [];
-    const rows = this.#db.prepare(`SELECT envelope FROM offers
+    const rows = this.#db.prepare(`SELECT issuer, offer_id, revision, issued_at, expires_at, status, envelope FROM offers
       WHERE status='active' AND expires_at>? AND issued_at<=?
       ORDER BY issued_at DESC, issuer, offer_id`).iterate(now, now);
     for (const row of rows) {
       const envelope = JSON.parse(row.envelope);
-      const { title, description, tags } = envelope.body;
+      // Verify signed content and every indexed field before exposing the record.
+      const body = verifyOffer(envelope, now);
+      if (row.issuer !== body.issuerPort || row.offer_id !== body.offerId ||
+          row.revision !== body.revision || row.issued_at !== body.issuedAt ||
+          row.expires_at !== body.expiresAt || row.status !== body.status ||
+          body.status !== 'active') throw new Error('Corrupt persisted offer metadata');
+      const { title, description, tags } = body;
       const haystack = [title, description, ...tags].join(' ').toLowerCase();
       if (!terms.every(t => haystack.includes(t))) continue;
-      // Revalidate before serving a persisted record; corruption fails closed.
-      verifyOffer(envelope, now);
-      result.push(envelope);
+      result.push({body,signature:envelope.signature});
       if (result.length === limit) break;
     }
     return result;
