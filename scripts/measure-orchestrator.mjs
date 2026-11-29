@@ -23,5 +23,5 @@ try {
     elapsed.push(Number(process.hrtime.bigint()-start)/1e6);
   }
   elapsed.sort((a,b)=>a-b);
-  process.stdout.write(JSON.stringify({ schemaVersion:"kindred.sdpn.orchestrator.benchmark.v1", classification:"LOCAL_MOCK_CONNECTOR", sampleCount:elapsed.length, medianMs:elapsed[15], p95Ms:elapsed[30], actualNetworkMeasured:false, physicalZeroCopyProven:false, journalEvents:instance.snapshot().sequence }, null, 2)+"\n");
+  process.stdout.write(JSON.stringify({ schemaVersion:"kindred.sdpn.orchestrator.benchmark.v1", classification:"LOCAL_MOCK_CONNECTOR", sampleCount:elapsed.length, medianMs:(elapsed[15]+elapsed[16])/2, p95Ms:elapsed[30], actualNetworkMeasured:false, physicalZeroCopyProven:false, journalEvents:instance.snapshot().sequence }, null, 2)+"\n");
 } finally { await instance?.close(); await rm(dir,{recursive:true,force:true}); }
