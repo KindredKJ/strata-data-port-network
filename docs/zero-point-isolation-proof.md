@@ -6,9 +6,10 @@ Research harness for the proposed SDPN collapse/reconstruction architecture.
 
 Requires Node.js 22 or later. No packages or network connections are used.
 
-`node scripts/zero-point-isolation-proof.mjs
+```bash
+node scripts/zero-point-isolation-proof.mjs
 node --test test/zero-point-isolation-proof.test.mjs
-`
+```
 
 ## Three falsifiable experiments
 
