@@ -18,7 +18,8 @@
     "port:resolve": "node scripts/port-resolve.mjs",
     "portal:start": "node apps/portal/server.mjs",
     "portal:test": "node --test apps/portal/test/*.test.mjs",
-    "community:test": "node --test community/test/*.test.mjs test/community-interop.test.mjs"
+    "community:test": "node --test community/test/*.test.mjs test/community-interop.test.mjs",
+    "test:browser": "node scripts/test-browser-peer.mjs"
   },
   "exports": {
     "./worker-transfer": "./src/direct-pipe-worker-transfer.mjs",
@@ -27,8 +28,15 @@
     "./native-identity": "./src/native-port-identity.mjs",
     "./native-session": "./src/native-session.mjs",
     "./port-names": "./src/port-names.mjs",
+    "./interface-routing": "./src/interface-session-routing.mjs",
+    "./production-scheduler": "./src/production-capability-scheduler.mjs",
+    "./verification-scheduler": "./src/verification-proof-scheduler.mjs",
+    "./repair-scheduler": "./src/repair-experiment-scheduler.mjs",
     "./quic-wire-v1": "./src/sdpn-quic-wire-v1.mjs",
     "./teleport-activation-gate-v1": "./src/sdpn-teleport-activation-gate-v1.mjs",
     "./signed-evidence-verifier-v1": "./src/sdpn-signed-evidence-verifier-v1.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
   }
 }

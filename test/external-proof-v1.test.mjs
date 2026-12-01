@@ -93,20 +93,37 @@ test("tampered receipt fails signature verification", () => {
   );
 });
 
-test("noncanonical base64url MAC aliases are rejected", () => {
+test("altering challenge MAC bytes is rejected", () => {
   const { challenge } = fixture();
-  const [encoded, suppliedMac] = challenge.token.split(".");
-  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-  const lastIndex = alphabet.indexOf(suppliedMac.at(-1));
-  const aliasIndex = (lastIndex & 0b110000) | (((lastIndex & 0b001111) + 1) % 16);
-  const aliasMac = suppliedMac.slice(0, -1) + alphabet[aliasIndex];
-  assert.notEqual(aliasMac, suppliedMac);
-  assert.deepEqual(Buffer.from(aliasMac, "base64url"), Buffer.from(suppliedMac, "base64url"));
-  const token = `${encoded}.${aliasMac}`;
+  const [encoded, mac] = challenge.token.split(".");
+  const wrongMac = (mac.startsWith("A") ? "B" : "A") + mac.slice(1);
   assert.throws(
-    () => verifyExternalProofToken({ secret, token, nowMs: Date.parse("2026-10-27T00:01:00.000Z") }),
+    () => verifyExternalProofToken({
+      secret, token: encoded + "." + wrongMac, nowMs: Date.parse("2026-10-27T00:01:00.000Z")
+    }),
     /authentication failed/
   );
+});
+
+test("noncanonical challenge MAC aliases are rejected even when decoded bytes match", () => {
+  const { challenge } = fixture();
+  const [encoded, mac] = challenge.token.split(".");
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+  const lastIndex = alphabet.indexOf(mac.at(-1));
+  // A 32-byte HMAC ends with two unused base64url bits.
+  assert.equal(mac.length, 43);
+  assert.equal(lastIndex % 4, 0);
+  const alias = mac.slice(0, -1) + alphabet[lastIndex + 1];
+  assert.notEqual(alias, mac);
+  assert.deepEqual(Buffer.from(alias, "base64url"), Buffer.from(mac, "base64url"));
+  for (const suppliedMac of [alias, mac + "=", mac + "!"]) {
+    assert.throws(
+      () => verifyExternalProofToken({
+        secret, token: encoded + "." + suppliedMac, nowMs: Date.parse("2026-10-27T00:01:00.000Z")
+      }),
+      /authentication failed/
+    );
+  }
 });
 
 test("expired challenge token is rejected", () => {
