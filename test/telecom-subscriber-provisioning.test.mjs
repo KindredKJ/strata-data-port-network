@@ -24,3 +24,13 @@ test('reject conflicts, skipped stages and duplicate evidence',()=>{
  assert.throws(()=>p.transition({subscriberId:'demo2',nextState:'profile_available',expectedVersion:2,evidenceId:'e1'}),/duplicate evidence/);
  assert.equal(p.verifyAudit(),true);
 });
+
+test('invalid explicit audit timestamps cannot partially mutate state',()=>{
+ const store=new SubscriberProvisioning();
+ assert.throws(()=>store.request({subscriberId:'bad-at',provider:'mock',idempotencyKey:'bad-key',recordedAt:'invalid'}),/recordedAt/);
+ assert.equal(store.get('bad-at'),null);
+ const record=store.request({subscriberId:'good-at',provider:'mock',idempotencyKey:'good-key'});
+ assert.throws(()=>store.transition({subscriberId:'good-at',nextState:'carrier_accepted',expectedVersion:1,evidenceId:'bad-evidence',recordedAt:'invalid'}),/recordedAt/);
+ assert.deepEqual(store.get('good-at'),record);
+ assert.equal(store.verifyAudit(),true);
+});

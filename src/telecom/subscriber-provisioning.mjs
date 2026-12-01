@@ -21,7 +21,7 @@ export class SubscriberProvisioning {
     if (typeof now !== 'function') throw new TypeError('now must be a function');
     this.now = now;
   }
-  request({ subscriberId, idempotencyKey, provider }) {
+  request({ subscriberId, idempotencyKey, provider, requestId, recordedAt }) {
     if (![subscriberId,idempotencyKey,provider].every(validId)) throw new TypeError('invalid subscriber, provider or idempotency key');
     const existing = this.#idempotency.get(idempotencyKey);
     if (existing) {
@@ -29,22 +29,27 @@ export class SubscriberProvisioning {
       return structuredClone(this.#records.get(subscriberId));
     }
     if (this.#records.has(subscriberId)) throw new Error('subscriber already exists');
-    const record = { subscriberId, provider, state:'requested', version:1, requestId:randomUUID() };
+    if (requestId !== undefined && (typeof requestId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId))) throw new TypeError('invalid requestId');
+    const at=recordedAt ?? this.now();
+    if(typeof at !== 'string' || !Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at) throw new TypeError('invalid recordedAt');
+    const record = { subscriberId, provider, state:'requested', version:1, requestId:requestId ?? randomUUID() };
     this.#records.set(subscriberId,record);
     this.#idempotency.set(idempotencyKey,{subscriberId,provider});
-    this.#append(record,'request');
+    this.#append(record,'request',null,at);
     return structuredClone(record);
   }
-  transition({ subscriberId, nextState, expectedVersion, evidenceId }) {
+  transition({ subscriberId, nextState, expectedVersion, evidenceId, recordedAt }) {
     const record=this.#records.get(subscriberId);
     if (!record) throw new Error('subscriber not found');
     if (!STATES.includes(nextState) || !ALLOWED[record.state].includes(nextState)) throw new Error('invalid transition');
     if (!Number.isSafeInteger(expectedVersion) || record.version !== expectedVersion) throw new Error('version conflict');
     if (!validId(evidenceId)) throw new TypeError('evidenceId required');
     if (this.#events.some(e=>e.subscriberId===subscriberId && e.evidenceId===evidenceId)) throw new Error('duplicate evidence');
+    const at=recordedAt ?? this.now();
+    if(typeof at !== 'string' || !Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at) throw new TypeError('invalid recordedAt');
     record.state=nextState;
     record.version+=1;
-    this.#append(record,'transition',evidenceId);
+    this.#append(record,'transition',evidenceId,at);
     return structuredClone(record);
   }
   get(subscriberId) {
@@ -62,9 +67,11 @@ export class SubscriberProvisioning {
     }
     return true;
   }
-  #append(record,action,evidenceId=null) {
+  #append(record,action,evidenceId=null,recordedAt) {
+    const at=recordedAt ?? this.now();
+    if(typeof at !== 'string' || !Number.isFinite(Date.parse(at)) || new Date(at).toISOString() !== at) throw new TypeError('invalid recordedAt');
     const previousHash=this.#events.at(-1)?.hash ?? '0'.repeat(64);
-    const unsigned={sequence:this.#events.length+1,at:this.now(),action,subscriberId:record.subscriberId,provider:record.provider,state:record.state,version:record.version,evidenceId,previousHash};
+    const unsigned={sequence:this.#events.length+1,at,action,subscriberId:record.subscriberId,provider:record.provider,state:record.state,version:record.version,evidenceId,previousHash};
     this.#events.push({...unsigned,hash:digest(unsigned)});
   }
 }
