@@ -106,3 +106,20 @@ func TestCognitionAPIUsesExistingNativeModel(t *testing.T) {
 		t.Fatalf("false native integration claim: %+v", result)
 	}
 }
+
+// Test the SSE grammar without the optional space after the field separator.
+// Some conforming local inference runtimes emit "data:{...}" instead of "data: {...}".
+func TestNativeSSEAcceptsDataWithoutOptionalSpace(t *testing.T) {
+	server, endpoint := localSSETestServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/event-stream")
+		fmt.Fprint(w, "data:{\"choices\":[{\"delta\":{\"content\":\"native-space-free\"}}]}\n\ndata:[DONE]\n\n")
+	})
+	defer server.Close()
+	got, err := (NativeModelCognition{Endpoint: endpoint, ModelID: "ntsa-cog-fu-v1", MaxTokens: 64}).Respond("check SSE grammar")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != "native-space-free" {
+		t.Fatalf("incorrect SSE content %q", got)
+	}
+}

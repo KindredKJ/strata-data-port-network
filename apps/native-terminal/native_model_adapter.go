@@ -95,8 +95,10 @@ func (m NativeModelCognition) Respond(input string) (string, error) {
 			return "", e
 		}
 		line = strings.TrimRight(line, "\r\n")
-		if strings.HasPrefix(line, "data: ") {
-			raw := strings.TrimSpace(strings.TrimPrefix(line, "data: "))
+		if strings.HasPrefix(line, "data:") {
+			// SSE allows a single optional space after the colon. Both forms
+			// are valid for local first-party model stream responses.
+			raw := strings.TrimSpace(strings.TrimPrefix(line, "data:"))
 			if raw == "[DONE]" {
 				sawDone = true
 				break
