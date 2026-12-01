@@ -19,6 +19,7 @@
     "portal:start": "node apps/portal/server.mjs",
     "portal:test": "node --test apps/portal/test/*.test.mjs",
     "community:test": "node --test community/test/*.test.mjs test/community-interop.test.mjs",
+    "test:browser": "node scripts/test-browser-peer.mjs",
     "port:registry": "node scripts/numbered-port-registry.mjs",
     "port:assimilate": "node scripts/assimilate-native-host.mjs",
     "port:install": "node scripts/assimilate-native-host.mjs",
@@ -33,6 +34,10 @@
     "./native-identity": "./src/native-port-identity.mjs",
     "./native-session": "./src/native-session.mjs",
     "./port-names": "./src/port-names.mjs",
+    "./interface-routing": "./src/interface-session-routing.mjs",
+    "./production-scheduler": "./src/production-capability-scheduler.mjs",
+    "./verification-scheduler": "./src/verification-proof-scheduler.mjs",
+    "./repair-scheduler": "./src/repair-experiment-scheduler.mjs",
     "./numbered-registry": "./src/numbered-port-registry.mjs",
     "./port-local-roles": "./src/port-local-roles.mjs",
     "./native-hardware-adapters": "./src/native-hardware-adapters.mjs",
@@ -42,5 +47,8 @@
     "./port-presence-proof": "./src/port-presence-proof.mjs",
     "./tesseract-cdc-delta": "./src/tesseract-cdc-delta.mjs",
     "./tesseract-cdc-native-session": "./src/tesseract-cdc-native-session.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
   }
 }
