@@ -113,6 +113,34 @@ node --test apps/portal/test/*.test.mjs
 
 The local native service requires neither a Vercel/Cloudflare deployment nor the Genesis domain. Creating a worldwide alternative discovery network and monetized managed PORT platform is an explicit future production program, not a current deployment claim.
 
+## Founder Port Zero / numbered registry (candidate)
+
+The [additive founder-anchored numbered port registry](docs/FOUNDER-PORT-ZERO-NUMBERED-REGISTRY.md) reserves numeric **Port 0** for the explicitly pinned founder signing key and assigns Port 1, 2, 3, ... to independent cryptographic identities. It includes a local, durable, single-writer CLI and signed short-lived Tesseract presence records. Existing Port IDs, signed sessions, transport adapters, and Port Zero policy remain unchanged. This is **not** an online global presence service or proof of physically route-free transmission; adapters must disclose actual IP/routing dependencies.
+
+## Tesseract split-plane, strict non-routed reference materialization (candidate)
+
+The [split-plane architecture and executable reference tests](docs/TESSERACT-SPLIT-PLANE-REFERENCE-MATERIALIZATION.md) make each destination port responsible for reconstruction using its own **pre-existing** content-addressed state. Port A sends signed *hash/reference-only* control messages, and Port B returns a signed exact-reconstruction receipt. This strict candidate rejects disclosed IP/routed adapters, does not transport object bytes, and cannot reconstruct unknown remote bytes from hashes alone. **It is not a global networking or new-data teleportation proof.** The package also exposes per-port regular/admin authority checks and a declared direct-hardware-driver boundary; physical radio connectivity and global reachability still require independent qualification.
+
+## Automatic native host assimilation (installer candidate)
+
+A new Port can [assimilate the installed machine](docs/NATIVE-MACHINE-ASSIMILATION.md) into a **private, local-only** capability catalog. It detects OS-visible disks, software, executable utilities, services and hardware classes. The existing Windows `port://` installer now invokes assimilation automatically; other SDPN installers can call `npm run port:install`, with `npm run port:assimilate` to refresh the catalog. Actual utility execution requires the Port's local **admin** role, OS permissions and a selected executable allowlist. Discovery does **not** transfer files, establish remote access, use IP routing, create Port 0 founder credentials or prove global network connectivity.
+
+## SDPN/2 full-stack plan + PRESENCE/1 (candidate)
+
+The [SDPN next-generation 17-layer engineering charter](docs/SDPN-NEXT-GENERATION-STACK.md) sets an executable program for better device integration, identity, coordination, native state reconstruction, storage, computation, applications, operations, and commercial services with measurable benchmarks. **Port 0 stays founder-exclusive**. The initial **PRESENCE/1** cryptographic challenge/response module (`src/port-presence-proof.mjs`) verifies an exact registered Port's signed presence response with replay tracking and rejects routed/IP adapter descriptors in STRICT mode. It transports **no payload** and **does not yet establish global reachability or physical route-free transmission**. Test with `npm run port:presence:test`.
+
+## Tesseract CDC/1 — content-defined, lossless delta reconstruction (candidate)
+
+The [new CDC/1 delta engine](docs/TESSERACT-CDC-DELTA-V1.md) builds deterministic SHA-256-verifiable content-defined chunks so destination Ports can reuse pre-existing state and acquire only **missing information** over an explicitly disclosed, authorized carrier. It is not a claim that unknown bytes teleport, or that local tests prove global routing-free delivery. The `npm run cdc:benchmark` command measures real in-process logical payload bytes against full-file and fixed 64 KiB-block baselines. The `npm run cdc:test` command covers exactness, shifted insertions, deduplication, corruption, unavailable state, and strict rejection of routed/IP adapter descriptors.
+
+## ZPS/CAS-v1 — Durable encrypted Port reconstruction + signed receipt (candidate)
+
+The [ZPS persistent reconstruction module](docs/ZPS-DURABLE-CAS-SIGNED-RECEIPTS.md) adds a local, Port-owned AES-256-GCM content-addressed chunk store, immutable file writes, bounded encrypted disk quota, exact state publication, and reopen/reconstruction tests. The destination Port signs its completed CDC/1 encrypted-session reconstruction and storage publication; both Port records and the original signed state/session offer are independently checked. Use `npm run zps:test` and `npm run zps:benchmark` for real filesystem-backed local verification. This is **not** physical power-loss qualification, verified two-device delivery, canonical historical ZPS integration, or proof of worldwide routing-free transport. Port 0 remains founder-exclusive.
+
+## Tesseract MORPH/1 — Signed state algebra and encrypted 173-byte updates (candidate)
+
+The [MORPH/1 state transformation architecture](docs/TESSERACT-MORPH-STATE-ALGEBRA.md) turns an already-verified old state into its exact new version by transmitting **only the new binary edit span** through the existing encrypted native Port session. Signed cryptographic coordination contains hashes, offsets and the destination identity—not payload bytes. Port B reconstructs from its own prior encrypted ZPS state, verifies SHA-256, persists the result and signs completion. A reproducible matched benchmark compares MORPH/1 against CDC/1, fixed-block and full-file logical payloads; `npm run morph:test` and `npm run morph:benchmark`. Missing old state or edits exceeding the single-splice 256 KiB budget require another qualified transport mode. This is **not** a worldwide physically route-free delivery proof.
+
 ## Community SDPN — free-to-use, open-source foundation
 
 SDPN now includes an independently distributable and usable [**Apache-2.0 Community SDK**](community/README.md). Anyone can generate/export/import a portable Ed25519 Port Zero identity, sign and resolve PORT/1-compatible aliases, and use or modify the Apache-licensed community code commercially without purchasing a subscription. Its module code has no private-runtime or cloud-service dependencies. [Founder governance and commercial boundary](docs/OPEN-CORE-FOUNDER-GOVERNANCE.md) define user-owned identity, optional managed services, and a clear distinction between features implemented today and free future network modules.
