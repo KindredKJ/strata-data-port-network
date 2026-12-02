@@ -33,7 +33,7 @@ jobs:
           node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync("evidence/ci/morph/benchmark.json","utf8"));if(!r.exactFinalSha256Verified||r.morph1NovelInformationLogicalBytes!==173||!(r.morph1NovelInformationLogicalBytes<r.cdc1MissingLogicalBytes)||r.actualWireBytesMeasured||r.globalRouteFreePhysicalTransferProven)process.exit(1);'
       - name: Archive measured MORPH evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sdpn-morph-logical-data-evidence
           path: evidence/ci/morph/benchmark.json
