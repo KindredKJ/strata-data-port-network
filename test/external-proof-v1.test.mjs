@@ -93,7 +93,7 @@ test("tampered receipt fails signature verification", () => {
   );
 });
 
-test("tampered challenge token is rejected", () => {
+test("altering challenge MAC bytes is rejected", () => {
   const { challenge } = fixture();
   const [encoded, mac] = challenge.token.split(".");
   const wrongMac = (mac.startsWith("A") ? "B" : "A") + mac.slice(1);
