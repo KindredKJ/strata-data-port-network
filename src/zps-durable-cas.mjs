@@ -2,7 +2,7 @@
 // The key is supplied by the caller and NEVER persisted, logged, transmitted or auto-generated.
 // Writes are exclusive, temp-fsynced and immutable; no network, routing, or OS mount changes.
 import { randomBytes, createCipheriv, createDecipheriv, createHash } from 'node:crypto';
-import { mkdir, lstat, stat, readdir, readFile, open, link, unlink } from 'node:fs/promises';
+import { mkdir, lstat, stat, readdir, readFile, open, link, unlink, rename } from 'node:fs/promises';
 import { resolve, join, dirname } from 'node:path';
 import { verifyCdcManifest } from './tesseract-cdc-delta.mjs';
 
@@ -61,8 +61,27 @@ async function immutableFile(path, bytes) {
     let created = true;
     try { await link(tmp, path); }
     catch (error) {
-      if (error.code !== 'EEXIST') throw error;
-      created = false;
+      if (error.code === 'EEXIST') {
+        created = false;
+      } else if (['EACCES', 'EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS'].includes(error.code)) {
+        // Android may prohibit hard links even in the app-private filesystem.
+        // Both callers hold the store's exclusive writer lock. Only allow this
+        // fallback in a private, owner-controlled directory. Rename is atomic
+        // but is not a kernel no-replace primitive: noncooperative same-UID
+        // writers are outside this fallback's trust boundary.
+        const info = await lstat(dir);
+        if (!info.isDirectory() || info.isSymbolicLink() ||
+            (info.mode & 0o077) !== 0 ||
+            typeof process.getuid !== 'function' || info.uid !== process.getuid()) throw error;
+        try {
+          const existing = await lstat(path);
+          if (!existing.isFile() || existing.isSymbolicLink()) throw new Error('ZPS existing object is not a regular file');
+          created = false;
+        } catch (inspectError) {
+          if (inspectError.code !== 'ENOENT') throw inspectError;
+          await rename(tmp, path);
+        }
+      } else throw error;
     }
     return { created, directoryFsyncSucceeded: await fsyncDirectory(dir) };
   } finally { await unlink(tmp).catch(() => {}); }
