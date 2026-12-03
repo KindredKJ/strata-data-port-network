@@ -34,7 +34,7 @@ jobs:
           node -e 'const f=require("node:fs"); const r=JSON.parse(f.readFileSync("evidence/ci/zps/benchmark.json","utf8")); if(!r.validatedExactSha256 || !r.actualEncryptedDiskIO || r.actualPhysicalPowerInterruptionVerified || r.crossHostTransportVerified || r.physicallyRouteFreeGlobalConnectivityVerified) process.exit(1);'
       - name: Archive exact ZPS filesystem benchmark
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sdpn-zps-local-encrypted-filesystem
           path: evidence/ci/zps/benchmark.json

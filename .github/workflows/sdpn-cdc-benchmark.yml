@@ -34,7 +34,7 @@ jobs:
           node -e 'const fs = require("fs"); const r=JSON.parse(fs.readFileSync("evidence/ci/cdc/benchmark.json","utf8")); if(!r.exactSha256Matched || !(r.cdcUniqueMissingBytes < r.fixed64kUniqueMissingBytes) || !(r.cdcUniqueMissingBytes < r.baselineFullPayloadBytes) || r.actualTransportBytesMeasured || r.actualPhysicalNoRoutingVerified) process.exit(1);'
       - name: Save exact benchmark result and environmental evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sdpn-cdc-logical-payload
           path: evidence/ci/cdc/benchmark.json
