@@ -1,0 +1,7 @@
+import {catalog,search} from './search-core.mjs';
+const params=new URLSearchParams(location.search),q=params.get('q')??'',category=params.get('category')??'All';
+const field=document.getElementById('q'),filter=document.getElementById('category'),status=document.getElementById('status'),results=document.getElementById('results'),suggestions=document.getElementById('suggestions');
+field.value=q.slice(0,160);if([...filter.options].some(x=>x.value===category))filter.value=category;
+function el(tag,text){const node=document.createElement(tag);node.textContent=text;return node}
+function suggestion(value){const a=el('a',value);a.href='/search.html?'+new URLSearchParams({q:value});suggestions.append(a)}
+if(!q.trim()){status.textContent='Explore '+catalog.length+' indexed public SDPN features.';for(const t of ['Connect devices','Encrypted package','Protocol evidence','Network activity'])suggestion(t)}else if(q.length>160){status.textContent='Search is limited to 160 characters.'}else{const found=search(q,filter.value);status.textContent=found.length+' result'+(found.length===1?'':'s')+' in the public SDPN feature index.';if(!found.length){results.append(el('p','No matching public features. Try a shorter query or select All.'));for(const t of ['Connect devices','Workspace','Proof'])suggestion(t)}for(const item of found){const card=document.createElement('article'),h=el('h2',''),a=el('a',item.title);a.href=item.href;h.append(a);card.append(el('small',item.category),h,el('p',item.description));results.append(card)}}

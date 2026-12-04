@@ -1,0 +1,18 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {access} from 'node:fs/promises';
+import {catalog,search} from '../public/search-core.mjs';
+test("exact title",()=>assert.ok((()=>search("Connect devices")[0].id==="connect")()));
+test("case",()=>assert.ok((()=>search("CONNECT DEVICES")[0].id==="connect")()));
+test("unicode normalization",()=>assert.ok((()=>search("Ｃｏｎｎｅｃｔ devices")[0].id==="connect")()));
+test("prefix",()=>assert.ok((()=>search("encr").length>0)()));
+test("category",()=>assert.ok((()=>search("package","Tools").every(x=>x.category==="Tools")&&search("package","Tools").length>0)()));
+test("no hits",()=>assert.ok((()=>search("zzzzqqqq999").length===0)()));
+test("empty",()=>assert.ok((()=>search("   ").length===0)()));
+test("punctuation",()=>assert.ok((()=>search("<>!").length===0)()));
+test("limit",()=>assert.ok((()=>search("file","All",1).length===1)()));
+test("bounds",()=>assert.ok((()=>search("x".repeat(161)).length===0&&search("file","All",0).length===0)()));
+test("unknown category",()=>assert.ok((()=>search("file","private").length===0)()));
+test("safe paths",()=>assert.ok((()=>catalog.every(x=>/^\/(?:[a-z-]+\.html)?$/.test(x.href)))()));
+test("stable",()=>assert.ok((()=>JSON.stringify(search("file"))===JSON.stringify(search("file")))()));
+test('catalog routes exist',async()=>{for(const d of catalog)await access(new URL('../public'+(d.href==='/'?'/index.html':d.href),import.meta.url))});
