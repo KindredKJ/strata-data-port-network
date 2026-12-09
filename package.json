@@ -59,6 +59,6 @@
     "./tesseract-state-morph": "./src/tesseract-state-morph.mjs"
   },
   "devDependencies": {
-    "playwright": "1.65.1"
+    "playwright": "1.65.2"
   }
 }
